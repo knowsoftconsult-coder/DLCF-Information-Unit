@@ -162,7 +162,7 @@ def insert_sample_data():
         for a in att:
             con.execute("""
                 INSERT INTO attendance (submitted_at, report_date, session, brothers, sisters, youth_boys, youth_girls, children_boys, children_girls, campus_boys, campus_girls, visitors_men, visitors_women, visitors_boys, visitors_girls)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """, (now, *a))
         
         # Missing items
@@ -358,8 +358,11 @@ def attendance():
 @app.route("/admin/sample-data", methods=["POST"])
 @admin_required
 def load_sample_data():
-    msg = insert_sample_data()
-    flash(msg, "success")
+    try:
+        msg = insert_sample_data()
+        flash(msg, "success")
+    except Exception as e:
+        flash(f"Failed to load sample data: {str(e)}", "error")
     return redirect(url_for("admin"))
 
 @app.route("/admin/delete-sample", methods=["POST"])
@@ -368,7 +371,7 @@ def delete_sample_data():
     with connect_db() as con:
         con.execute("DELETE FROM reports WHERE signature_name = 'SAMPLE'")
         con.execute("DELETE FROM messages WHERE observation LIKE '%SAMPLE%'")
-        con.execute("DELETE FROM attendance WHERE report_date = '24 December 2026' AND brothers = 120")
+        con.execute("DELETE FROM attendance WHERE report_date LIKE '%December 2026%' AND brothers > 100")
         con.execute("DELETE FROM missing_items WHERE notes LIKE '%SAMPLE%'")
         con.commit()
     flash("All sample data deleted. Ready for live data.", "success")
