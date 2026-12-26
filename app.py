@@ -24,7 +24,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='static')
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 VOLUME_PATH = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", APP_DIR)
 DB_PATH = os.environ.get("DCLM_DB_PATH", os.path.join(VOLUME_PATH, "dclm_reports.db"))
@@ -311,6 +311,112 @@ def download(fmt):
 
     abort(400)
 
+
+@app.route("/admin/final-report/<fmt>")
+@admin_required
+def final_report(fmt):
+    with connect_db() as con:
+        reports = con.execute("SELECT * FROM reports ORDER BY retreat_date, unit").fetchall()
+        messages = con.execute("SELECT * FROM messages ORDER BY report_date").fetchall()
+        attendance = con.execute("SELECT * FROM attendance ORDER BY report_date").fetchall()
+        missing = con.execute("SELECT * FROM missing_items ORDER BY report_date").fetchall()
+
+    if fmt == "pdf":
+        buf = io.BytesIO()
+        doc = SimpleDocTemplate(buf, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm, topMargin=15*mm, bottomMargin=15*mm)
+        styles = getSampleStyleSheet()
+        story = []
+        
+        # Cover-like title
+        story.append(Paragraph("DCLM DECEMBER 2026 RETREAT", styles["Title"]))
+        story.append(Paragraph("Information and Secretariat Section — Consolidated Final Report", styles["Heading2"]))
+        story.append(Spacer(1, 12))
+        
+        # Executive Summary
+        story.append(Paragraph("CHAPTER ONE — EXECUTIVE SUMMARY", styles["Heading1"]))
+        total_expected = sum(r["expected_count"] for r in reports) or 0
+        total_present = sum(r["present_count"] for r in reports) or 0
+        story.append(Paragraph(f"Total expected workers across units: <b>{total_expected}</b>", styles["Normal"]))
+        story.append(Paragraph(f"Total present workers recorded: <b>{total_present}</b>", styles["Normal"]))
+        story.append(Paragraph(f"Number of sectional reports submitted: <b>{len(reports)}</b>", styles["Normal"]))
+        story.append(Paragraph(f"Message reports: <b>{len(messages)}</b> | Attendance records: <b>{len(attendance)}</b> | Missing items: <b>{len(missing)}</b>", styles["Normal"]))
+        story.append(Spacer(1, 12))
+        
+        # Sectional Reports
+        story.append(Paragraph("CHAPTER TWO — SECTIONAL REPORTS", styles["Heading1"]))
+        for r in reports:
+            story.append(Paragraph(f"<b>{r['retreat_date']} — {r['unit']}</b>", styles["Heading2"]))
+            story.append(Paragraph(f"Leader: {r['leader_name']} | Expected: {r['expected_count']} | Present: {r['present_count']}", styles["Normal"]))
+            story.append(Paragraph(f"<b>Progress:</b> {r['progress'] or '-'}", styles["Normal"]))
+            story.append(Paragraph(f"<b>Challenges:</b> {r['challenges'] or '-'}", styles["Normal"]))
+            story.append(Paragraph(f"<b>Recommendations:</b> {r['recommendations'] or '-'}", styles["Normal"]))
+            story.append(Spacer(1, 8))
+        
+        # Messages
+        story.append(Paragraph("CHAPTER THREE — MESSAGES & MINISTRATIONS", styles["Heading1"]))
+        for m in messages:
+            story.append(Paragraph(f"<b>{m['report_date']} — {m['session']}: {m['topic']}</b>", styles["Heading2"]))
+            story.append(Paragraph(f"Minister: {m['minister']} | Bible Text: {m['bible_text'] or '-'}", styles["Normal"]))
+            story.append(Paragraph(f"Observation: {m['observation'] or '-'}", styles["Normal"]))
+            if m["picture_path"]:
+                story.append(Paragraph("(Picture uploaded — available in system)", styles["Italic"]))
+            story.append(Spacer(1, 8))
+        
+        # Attendance summary
+        story.append(Paragraph("CHAPTER FOUR — ATTENDANCE SUMMARY", styles["Heading1"]))
+        if attendance:
+            data = [["Date", "Session", "Brothers", "Sisters", "Youth", "Total"]]
+            for a in attendance:
+                tot = (a["brothers"] or 0) + (a["sisters"] or 0) + (a["youth"] or 0) + (a["young_adult"] or 0) + (a["campus"] or 0)
+                data.append([a["report_date"], a["session"], a["brothers"], a["sisters"], a["youth"], tot])
+            t = Table(data, colWidths=[30*mm, 40*mm, 20*mm, 20*mm, 20*mm, 20*mm])
+            t.setStyle(TableStyle([("GRID", (0,0), (-1,-1), 0.5, colors.grey), ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#1F4E79")), ("TEXTCOLOR", (0,0), (-1,0), colors.white)]))
+            story.append(t)
+        else:
+            story.append(Paragraph("No attendance records yet.", styles["Normal"]))
+        
+        story.append(Spacer(1, 12))
+        story.append(Paragraph("CHAPTER FIVE — RECOMMENDATIONS & MISSING ITEMS", styles["Heading1"]))
+        story.append(Paragraph("Missing Items Reported:", styles["Heading2"]))
+        for mi in missing:
+            story.append(Paragraph(f"• {mi['report_date']}: {mi['item_description']} (Reported by {mi['reporter_name']})", styles["Normal"]))
+        
+        doc.build(story)
+        buf.seek(0)
+        return send_file(buf, as_attachment=True, download_name="DCLM_Final_Report.pdf", mimetype="application/pdf")
+
+    if fmt == "word":
+        doc = Document()
+        doc.add_heading("DCLM DECEMBER 2026 RETREAT", 0)
+        doc.add_heading("Consolidated Final Report — Information & Secretariat", 1)
+        
+        doc.add_heading("Chapter One — Executive Summary", 1)
+        doc.add_paragraph(f"Sectional reports: {len(reports)}")
+        doc.add_paragraph(f"Message reports: {len(messages)}")
+        doc.add_paragraph(f"Attendance records: {len(attendance)}")
+        doc.add_paragraph(f"Missing items: {len(missing)}")
+        
+        doc.add_heading("Chapter Two — Sectional Reports", 1)
+        for r in reports:
+            doc.add_heading(f"{r['retreat_date']} — {r['unit']}", 2)
+            doc.add_paragraph(f"Leader: {r['leader_name']} | Expected: {r['expected_count']} | Present: {r['present_count']}")
+            doc.add_paragraph(f"Progress: {r['progress'] or '-'}")
+            doc.add_paragraph(f"Challenges: {r['challenges'] or '-'}")
+            doc.add_paragraph(f"Recommendations: {r['recommendations'] or '-'}")
+        
+        doc.add_heading("Chapter Three — Messages", 1)
+        for m in messages:
+            doc.add_heading(f"{m['session']}: {m['topic']}", 2)
+            doc.add_paragraph(f"Minister: {m['minister']} | {m['report_date']}")
+            doc.add_paragraph(m["observation"] or "-")
+        
+        buf = io.BytesIO()
+        doc.save(buf)
+        buf.seek(0)
+        return send_file(buf, as_attachment=True, download_name="DCLM_Final_Report.docx", mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+    abort(400)
+
 @app.route("/health")
 def health():
     return {"status": "ok"}
@@ -353,6 +459,7 @@ def generate_section_pdf(title, fields):
     blue = colors.HexColor("#2E75B6")
     yellow = colors.HexColor("#FFF2CC")
     
+    # Header
     c.setFillColor(navy)
     c.rect(0, height - 32*mm, width, 32*mm, fill=1, stroke=0)
     c.setFillColor(colors.white)
@@ -368,21 +475,30 @@ def generate_section_pdf(title, fields):
     c.roundRect(12*mm, y-7*mm, width-24*mm, 7*mm, 2, fill=1, stroke=0)
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 10)
-    c.drawString(15*mm, y-5*mm, "Form Fields")
+    c.drawString(15*mm, y-5*mm, "Reporting Form")
     y -= 14*mm
     
     for label, field_name in fields:
         c.setFillColor(colors.black)
         c.setFont("Helvetica-Bold", 9)
         c.drawString(12*mm, y, label)
+        
+        # Larger height for narrative fields
+        is_long = any(k in field_name.lower() for k in ["progress", "challenges", "recommendations", "observation", "subtopics", "notes"])
+        field_h = 28*mm if is_long else 8*mm
+        
         c.acroForm.textfield(
             name=field_name,
-            x=12*mm, y=y-9*mm,
-            width=180*mm, height=7*mm,
+            x=12*mm, y=y - field_h - 2*mm,
+            width=180*mm, height=field_h,
             borderColor=navy, fillColor=yellow, textColor=colors.black,
-            forceBorder=True, fontSize=10
+            forceBorder=True, fontSize=9,
+            fieldFlags="multiline" if is_long else ""
         )
-        y -= 14*mm
+        y -= (field_h + 6*mm)
+        if y < 30*mm:
+            c.showPage()
+            y = height - 20*mm
     
     c.setFillColor(navy)
     c.rect(0, 0, width, 10*mm, fill=1, stroke=0)

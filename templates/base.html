@@ -25,7 +25,10 @@ footer { text-align: center; padding: 1.5rem; color: #666; font-size: .85rem; }
 <body>
 <nav class="navbar navbar-dark">
   <div class="container">
-    <a class="navbar-brand" href="/">DCLM Dec 2026 Retreat · Information & Secretariat</a>
+    <a class="navbar-brand d-flex align-items-center" href="/">
+      <img src="/static/deeper-life-logo.webp" alt="Logo" height="36" class="me-2">
+      DCLM Dec 2026 Retreat · Information & Secretariat
+    </a>
     <div>
       {% if session.admin_auth or session.messages_auth %}
       <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
