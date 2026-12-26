@@ -129,18 +129,7 @@ def insert_sample_data():
     return "Sample data inserted successfully"
 
 
-def 
-init_db()
-
-# Auto-insert sample data on first run if no real data exists
-try:
-    with connect_db() as con:
-        count = con.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
-        if count == 0:
-            insert_sample_data()
-            print("Sample data auto-loaded for preview")
-except Exception as e:
-    print("Sample auto-load skipped:", e):
+def init_db():
     with connect_db() as con:
         con.execute("""
             CREATE TABLE IF NOT EXISTS reports (
