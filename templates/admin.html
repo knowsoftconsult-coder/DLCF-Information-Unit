@@ -9,6 +9,16 @@
   <a href="/admin/final-report/pdf" class="btn btn-warning btn-sm">Final Report (PDF)</a>
   <a href="/admin/final-report/word" class="btn btn-info btn-sm">Final Report (Word)</a>
 </div>
+<div class="mb-3 p-2 bg-light border rounded">
+  <strong>Sample Data (for preview only):</strong>
+  <form method="post" action="/admin/sample-data" style="display:inline;">
+    <button type="submit" class="btn btn-outline-primary btn-sm ms-2">Load Sample Data</button>
+  </form>
+  <form method="post" action="/admin/delete-sample" style="display:inline;" onsubmit="return confirm('Delete all sample data? This cannot be undone.');">
+    <button type="submit" class="btn btn-outline-danger btn-sm ms-2">Delete Sample Data</button>
+  </form>
+  <small class="text-muted d-block mt-1">Sample data is marked and can be safely deleted when live reports begin.</small>
+</div>
 
 <ul class="nav nav-tabs" id="adminTabs">
   <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#sectional">Sectional Reports</a></li>

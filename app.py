@@ -61,11 +61,73 @@ SESSIONS = [
     "Believers' Ministry", "Evening Message", "Revival Session", "Others"
 ]
 
+
+def add_logo_to_story(story):
+    """Insert logo at the beginning of a PDF story if available."""
+    logo_path = os.path.join(APP_DIR, "static", "deeper-life-logo.png")
+    if os.path.exists(logo_path):
+        try:
+            from reportlab.platypus import Image as RLImage
+            img = RLImage(logo_path, width=40*mm, height=40*mm)
+            story.insert(0, img)
+            story.insert(1, Spacer(1, 6*mm))
+        except Exception:
+            pass
+    return story
+
 def connect_db():
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     con = sqlite3.connect(DB_PATH, timeout=30)
     con.row_factory = sqlite3.Row
     return con
+
+
+def insert_sample_data():
+    """Insert deletable sample data for previewing reports."""
+    now = datetime.now().isoformat(timespec="seconds")
+    with connect_db() as con:
+        # Check if sample already exists
+        existing = con.execute("SELECT COUNT(*) FROM reports WHERE signature_name = 'SAMPLE'").fetchone()[0]
+        if existing > 0:
+            return "Sample data already exists"
+        
+        # Sample sectional reports
+        samples = [
+            ("Day 1", "24 December 2026", "Usher Section", 17, 15, "Brother John", "08012345678",
+             "Ushered over 400 people smoothly. New volunteers trained.", "Late arrival of some ushers due to transport.", "Start earlier transport arrangement.", "SAMPLE"),
+            ("Day 1", "24 December 2026", "Children", 14, 12, "Sister Mary", "08087654321",
+             "Children's ministry went well. Songs and Bible stories enjoyed.", "Need more helpers for younger kids.", "Recruit 2 more workers.", "SAMPLE"),
+            ("Day 2", "25 December 2026", "Kitchen Workers", 12, 11, "Brother Peter", "07011112222",
+             "Breakfast and lunch served on time to all.", "One gas cylinder finished early.", "Order extra gas before next retreat.", "SAMPLE"),
+        ]
+        for s in samples:
+            con.execute("""
+                INSERT INTO reports (submitted_at, retreat_day, retreat_date, unit, expected_count, present_count,
+                leader_name, leader_phone, progress, challenges, recommendations, signature_name)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+            """, (now, *s))
+        
+        # Sample message
+        con.execute("""
+            INSERT INTO messages (submitted_at, report_date, time_started, time_ended, session, minister, topic, bible_text, subtopics, observation)
+            VALUES (?, '24 December 2026', '07:00', '08:30', 'Faith Clinic', 'Pastor W.F. Kumuyi', 'The Power of Prayer', 'Luke 18:1', 'Persistent prayer | Faith that moves mountains', 'Powerful session, many prayed through. SAMPLE')
+        """, (now,))
+        
+        # Sample attendance
+        con.execute("""
+            INSERT INTO attendance (submitted_at, report_date, session, brothers, sisters, youth, young_adult, campus, children_girls, children_boys, visitors_men, visitors_women)
+            VALUES (?, '24 December 2026', 'Morning Message', 120, 180, 45, 30, 15, 25, 20, 8, 12)
+        """, (now,))
+        
+        # Sample missing item
+        con.execute("""
+            INSERT INTO missing_items (submitted_at, report_date, unit, item_description, location_last_seen, reporter_name, reporter_phone, notes)
+            VALUES (?, '24 December 2026', 'Usher Section', 'Black Bible (King James)', 'Main auditorium front row', 'Brother James', '08099998888', 'SAMPLE - Please delete when live data starts')
+        """, (now,))
+        
+        con.commit()
+    return "Sample data inserted successfully"
+
 
 def init_db():
     with connect_db() as con:
@@ -238,6 +300,26 @@ def attendance():
     return render_template("attendance.html")
 
 # ---------- ADMIN ----------
+
+@app.route("/admin/sample-data", methods=["POST"])
+@admin_required
+def load_sample_data():
+    msg = insert_sample_data()
+    flash(msg, "success")
+    return redirect(url_for("admin"))
+
+@app.route("/admin/delete-sample", methods=["POST"])
+@admin_required
+def delete_sample_data():
+    with connect_db() as con:
+        con.execute("DELETE FROM reports WHERE signature_name = 'SAMPLE'")
+        con.execute("DELETE FROM messages WHERE observation LIKE '%SAMPLE%'")
+        con.execute("DELETE FROM attendance WHERE report_date = '24 December 2026' AND brothers = 120")
+        con.execute("DELETE FROM missing_items WHERE notes LIKE '%SAMPLE%'")
+        con.commit()
+    flash("All sample data deleted. Ready for live data.", "success")
+    return redirect(url_for("admin"))
+
 @app.route("/admin")
 @admin_required
 def admin():
@@ -298,6 +380,7 @@ def download(fmt):
         doc = SimpleDocTemplate(buf, pagesize=A4)
         styles = getSampleStyleSheet()
         story = [Paragraph("DCLM December 2026 Retreat – Consolidated Report", styles["Title"]), Spacer(1, 12)]
+        story = add_logo_to_story(story)
         for r in reports:
             story.append(Paragraph(f"<b>{r['retreat_day']} – {r['unit']}</b>", styles["Heading2"]))
             story.append(Paragraph(f"Expected: {r['expected_count']} | Present: {r['present_count']}", styles["Normal"]))
@@ -326,6 +409,7 @@ def final_report(fmt):
         doc = SimpleDocTemplate(buf, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm, topMargin=15*mm, bottomMargin=15*mm)
         styles = getSampleStyleSheet()
         story = []
+        story = add_logo_to_story(story)
         
         # Cover-like title
         story.append(Paragraph("DCLM DECEMBER 2026 RETREAT", styles["Title"]))
@@ -459,16 +543,25 @@ def generate_section_pdf(title, fields):
     blue = colors.HexColor("#2E75B6")
     yellow = colors.HexColor("#FFF2CC")
     
-    # Header
+    # Header with logo
     c.setFillColor(navy)
     c.rect(0, height - 32*mm, width, 32*mm, fill=1, stroke=0)
+    
+    # Logo (left side)
+    logo_path = os.path.join(APP_DIR, "static", "deeper-life-logo.png")
+    if os.path.exists(logo_path):
+        try:
+            c.drawImage(logo_path, 8*mm, height - 28*mm, width=22*mm, height=22*mm, mask='auto', preserveAspectRatio=True)
+        except Exception:
+            pass
+    
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 14)
-    c.drawCentredString(width/2, height - 14*mm, "DCLM DECEMBER 2026 RETREAT")
+    c.drawCentredString(width/2 + 8*mm, height - 14*mm, "DCLM DECEMBER 2026 RETREAT")
     c.setFont("Helvetica", 9)
-    c.drawCentredString(width/2, height - 20*mm, "Information and Secretariat Section")
+    c.drawCentredString(width/2 + 8*mm, height - 20*mm, "Information and Secretariat Section")
     c.setFont("Helvetica", 8)
-    c.drawCentredString(width/2, height - 26*mm, title)
+    c.drawCentredString(width/2 + 8*mm, height - 26*mm, title)
     
     y = height - 42*mm
     c.setFillColor(blue)
