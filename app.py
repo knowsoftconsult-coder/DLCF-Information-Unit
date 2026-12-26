@@ -9,6 +9,7 @@ from flask import (
     session, send_file, abort, jsonify
 )
 from werkzeug.utils import secure_filename
+from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage
@@ -153,7 +154,6 @@ def logout():
 
 # ---------- SECTIONAL ----------
 @app.route("/sectional", methods=["GET", "POST"])
-@section_required("sectional")
 def sectional():
     if request.method == "POST":
         report_date = request.form.get("report_date", "")
@@ -220,7 +220,6 @@ def messages():
 
 # ---------- ATTENDANCE ----------
 @app.route("/attendance", methods=["GET", "POST"])
-@section_required("attendance")
 def attendance():
     if request.method == "POST":
         fields = ["brothers","sisters","youth","young_adult","campus",
@@ -323,7 +322,6 @@ if __name__ == "__main__":
 
 # ---------- MISSING ITEMS ----------
 @app.route("/missing", methods=["GET", "POST"])
-@section_required("missing")
 def missing():
     if request.method == "POST":
         with connect_db() as con:
