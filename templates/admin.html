@@ -94,8 +94,13 @@
 </div>
 
 <script>
-const sectionalData = {{ sectional|tojson|safe }};
+const sectionalData = {{ sectional|tojson|safe }} || [];
 const units = [...new Set(sectionalData.map(r => r.unit || ''))].filter(Boolean);
+if (units.length === 0) {
+  document.getElementById('barChart').parentElement.innerHTML = '<p class="text-muted">No sectional data yet for charts. Load sample data to preview.</p>';
+  document.getElementById('pieChart').parentElement.innerHTML = '';
+  document.getElementById('lineChart').parentElement.innerHTML = '';
+} else {
 const expected = units.map(u => sectionalData.find(r => r.unit===u)?.expected_count || 0);
 const present = units.map(u => {
   const recs = sectionalData.filter(r => r.unit===u);
@@ -129,5 +134,6 @@ new Chart(document.getElementById('lineChart'), {
   data: { labels: days, datasets: lineDatasets },
   options: { plugins: { title: { display: true, text: 'Daily Present Trend by Section' } } }
 });
+}
 </script>
 {% endblock %}

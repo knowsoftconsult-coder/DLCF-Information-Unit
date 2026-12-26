@@ -83,50 +83,96 @@ def connect_db():
 
 
 def insert_sample_data():
-    """Insert deletable sample data for previewing reports."""
+    """Insert rich deletable sample data so charts and reports look complete."""
     now = datetime.now().isoformat(timespec="seconds")
     with connect_db() as con:
-        # Check if sample already exists
         existing = con.execute("SELECT COUNT(*) FROM reports WHERE signature_name = 'SAMPLE'").fetchone()[0]
         if existing > 0:
             return "Sample data already exists"
         
-        # Sample sectional reports
-        samples = [
-            ("Day 1", "24 December 2026", "Usher Section", 17, 15, "Brother John", "08012345678",
-             "Ushered over 400 people smoothly. New volunteers trained.", "Late arrival of some ushers due to transport.", "Start earlier transport arrangement.", "SAMPLE"),
-            ("Day 1", "24 December 2026", "Children", 14, 12, "Sister Mary", "08087654321",
-             "Children's ministry went well. Songs and Bible stories enjoyed.", "Need more helpers for younger kids.", "Recruit 2 more workers.", "SAMPLE"),
-            ("Day 2", "25 December 2026", "Kitchen Workers", 12, 11, "Brother Peter", "07011112222",
-             "Breakfast and lunch served on time to all.", "One gas cylinder finished early.", "Order extra gas before next retreat.", "SAMPLE"),
+        units_sample = [
+            ("Usher Section", 17, "Brother John", "08012345678"),
+            ("Children", 14, "Sister Mary", "08087654321"),
+            ("Kitchen Workers", 12, "Brother Peter", "07011112222"),
+            ("Security", 11, "Brother James", "08099998888"),
+            ("Prayer Warrior Section", 11, "Sister Grace", "08123456789"),
+            ("Accommodation", 8, "Brother David", "07055556666"),
+            ("Welfare Section", 6, "Sister Peace", "08044443333"),
+            ("Transport Section", 5, "Brother Paul", "08111112222"),
         ]
-        for s in samples:
+        days = [
+            ("Day 1", "24 December 2026"),
+            ("Day 2", "25 December 2026"),
+            ("Day 3", "26 December 2026"),
+            ("Day 4", "27 December 2026"),
+            ("Day 5", "28 December 2026"),
+        ]
+        progress_texts = [
+            "Smooth operations throughout the day. Workers arrived on time and served with joy.",
+            "Excellent coordination. New volunteers integrated well into the team.",
+            "All sessions covered effectively. Positive feedback from participants.",
+            "Strong teamwork observed. Equipment and materials were adequate.",
+            "Successful day with high spiritual atmosphere. No major incidents."
+        ]
+        challenge_texts = [
+            "Slight delay in transport for some workers in the morning.",
+            "Need additional helpers during peak hours.",
+            "One equipment item required minor repair.",
+            "Weather affected outdoor movement briefly.",
+            "Some workers needed clearer instructions on rotation."
+        ]
+        rec_texts = [
+            "Begin transport arrangement 30 minutes earlier next time.",
+            "Recruit two more volunteers for this section.",
+            "Schedule equipment check the evening before.",
+            "Prepare indoor alternative plans for outdoor activities.",
+            "Hold a short briefing each morning before duty starts."
+        ]
+        
+        for day_idx, (day_name, date_str) in enumerate(days):
+            for u_idx, (unit, expected, leader, phone) in enumerate(units_sample):
+                present = max(1, expected - (u_idx % 3) - (day_idx % 2))
+                prog = progress_texts[(day_idx + u_idx) % len(progress_texts)]
+                chal = challenge_texts[(day_idx + u_idx) % len(challenge_texts)]
+                rec = rec_texts[(day_idx + u_idx) % len(rec_texts)]
+                con.execute("""
+                    INSERT INTO reports (submitted_at, retreat_day, retreat_date, unit, expected_count, present_count,
+                    leader_name, leader_phone, progress, challenges, recommendations, signature_name)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                """, (now, day_name, date_str, unit, expected, present, leader, phone, prog, chal, rec, "SAMPLE"))
+        
+        # Messages
+        messages = [
+            ("24 December 2026", "07:00", "08:30", "Faith Clinic", "Pastor W.F. Kumuyi", "The Power of Prayer", "Luke 18:1", "Persistent prayer | Faith that moves mountains", "Powerful session, many prayed through. SAMPLE"),
+            ("25 December 2026", "09:00", "10:30", "Morning Message", "Pastor R.A. Hassan", "Holiness and Victory", "Hebrews 12:14", "Purity | Separation | Power", "Clear and practical message. SAMPLE"),
+            ("26 December 2026", "14:00", "15:30", "Bible Teaching", "Group Pastors", "The Atoning Blood", "1 John 1:7", "Cleansing | Access | Victory", "Interactive and well received. SAMPLE"),
+        ]
+        for m in messages:
             con.execute("""
-                INSERT INTO reports (submitted_at, retreat_day, retreat_date, unit, expected_count, present_count,
-                leader_name, leader_phone, progress, challenges, recommendations, signature_name)
+                INSERT INTO messages (submitted_at, report_date, time_started, time_ended, session, minister, topic, bible_text, subtopics, observation)
+                VALUES (?,?,?,?,?,?,?,?,?,?)
+            """, (now, *m))
+        
+        # Attendance
+        att = [
+            ("24 December 2026", "Morning Message", 180, 240, 60, 40, 20, 35, 30, 12, 18),
+            ("25 December 2026", "Bible Teaching", 160, 220, 55, 38, 18, 30, 28, 10, 15),
+            ("26 December 2026", "Evening Message", 200, 260, 70, 45, 25, 40, 35, 15, 20),
+        ]
+        for a in att:
+            con.execute("""
+                INSERT INTO attendance (submitted_at, report_date, session, brothers, sisters, youth, young_adult, campus, children_girls, children_boys, visitors_men, visitors_women)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-            """, (now, *s))
+            """, (now, *a))
         
-        # Sample message
-        con.execute("""
-            INSERT INTO messages (submitted_at, report_date, time_started, time_ended, session, minister, topic, bible_text, subtopics, observation)
-            VALUES (?, '24 December 2026', '07:00', '08:30', 'Faith Clinic', 'Pastor W.F. Kumuyi', 'The Power of Prayer', 'Luke 18:1', 'Persistent prayer | Faith that moves mountains', 'Powerful session, many prayed through. SAMPLE')
-        """, (now,))
-        
-        # Sample attendance
-        con.execute("""
-            INSERT INTO attendance (submitted_at, report_date, session, brothers, sisters, youth, young_adult, campus, children_girls, children_boys, visitors_men, visitors_women)
-            VALUES (?, '24 December 2026', 'Morning Message', 120, 180, 45, 30, 15, 25, 20, 8, 12)
-        """, (now,))
-        
-        # Sample missing item
+        # Missing items
         con.execute("""
             INSERT INTO missing_items (submitted_at, report_date, unit, item_description, location_last_seen, reporter_name, reporter_phone, notes)
             VALUES (?, '24 December 2026', 'Usher Section', 'Black Bible (King James)', 'Main auditorium front row', 'Brother James', '08099998888', 'SAMPLE - Please delete when live data starts')
         """, (now,))
         
         con.commit()
-    return "Sample data inserted successfully"
+    return "Rich sample data inserted successfully"
 
 
 def init_db():
