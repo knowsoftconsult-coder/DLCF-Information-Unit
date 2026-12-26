@@ -86,54 +86,112 @@
 
   <div class="tab-pane fade" id="charts">
     <div class="row">
-      <div class="col-md-6"><canvas id="barChart"></canvas></div>
-      <div class="col-md-6"><canvas id="pieChart"></canvas></div>
+      <div class="col-md-6"><canvas id="barChart" height="220"></canvas></div>
+      <div class="col-md-6"><canvas id="pieChart" height="220"></canvas></div>
     </div>
-    <div class="mt-4"><canvas id="lineChart"></canvas></div>
+    <div class="mt-4"><canvas id="lineChart" height="180"></canvas></div>
   </div>
 </div>
 
 <script>
 const sectionalData = {{ sectional|tojson|safe }} || [];
-const units = [...new Set(sectionalData.map(r => r.unit || ''))].filter(Boolean);
-if (units.length === 0) {
-  document.getElementById('barChart').parentElement.innerHTML = '<p class="text-muted">No sectional data yet for charts. Load sample data to preview.</p>';
-  document.getElementById('pieChart').parentElement.innerHTML = '';
-  document.getElementById('lineChart').parentElement.innerHTML = '';
-} else {
-const expected = units.map(u => sectionalData.find(r => r.unit===u)?.expected_count || 0);
-const present = units.map(u => {
-  const recs = sectionalData.filter(r => r.unit===u);
-  return recs.length ? Math.round(recs.reduce((s,r)=>s+r.present_count,0)/recs.length) : 0;
-});
+let chartsInitialized = false;
 
-new Chart(document.getElementById('barChart'), {
-  type: 'bar',
-  data: { labels: units, datasets: [
-    { label: 'Expected', data: expected, backgroundColor: '#2E75B6' },
-    { label: 'Avg Present', data: present, backgroundColor: '#1F4E79' }
-  ]},
-  options: { plugins: { title: { display: true, text: 'Expected vs Average Present by Section' } } }
-});
+function initCharts() {
+  if (chartsInitialized) return;
+  const units = [...new Set(sectionalData.map(r => r.unit || ''))].filter(Boolean);
+  if (units.length === 0) {
+    const chartsDiv = document.getElementById('charts');
+    if (chartsDiv) chartsDiv.innerHTML = '<p class="text-muted p-3">No sectional data yet. Click "Load Sample Data" above to preview charts.</p>';
+    chartsInitialized = true;
+    return;
+  }
 
-new Chart(document.getElementById('pieChart'), {
-  type: 'pie',
-  data: { labels: units, datasets: [{ data: present, backgroundColor: ['#1F4E79','#2E75B6','#5B9BD5','#A9D08E','#FFC000','#ED7D31','#70AD47','#4472C4','#FF0000','#7030A0','#00B0F0','#92D050','#FFC7CE','#C6EFCE','#FFEB9C'] }] },
-  options: { plugins: { title: { display: true, text: 'Distribution of Present Workers' } } }
-});
+  const expected = units.map(u => {
+    const rec = sectionalData.find(r => r.unit === u);
+    return rec ? (rec.expected_count || 0) : 0;
+  });
+  const present = units.map(u => {
+    const recs = sectionalData.filter(r => r.unit === u);
+    return recs.length ? Math.round(recs.reduce((s, r) => s + (r.present_count || 0), 0) / recs.length) : 0;
+  });
 
-const days = ['Day 1','Day 2','Day 3','Day 4','Day 5'];
-const lineDatasets = units.slice(0,6).map((u,i) => ({
-  label: u,
-  data: days.map(d => sectionalData.find(r => r.unit===u && r.retreat_day===d)?.present_count || 0),
-  borderColor: ['#1F4E79','#2E75B6','#ED7D31','#70AD47','#FFC000','#7030A0'][i],
-  tension: 0.3
-}));
-new Chart(document.getElementById('lineChart'), {
-  type: 'line',
-  data: { labels: days, datasets: lineDatasets },
-  options: { plugins: { title: { display: true, text: 'Daily Present Trend by Section' } } }
-});
+  const barCtx = document.getElementById('barChart');
+  const pieCtx = document.getElementById('pieChart');
+  const lineCtx = document.getElementById('lineChart');
+
+  if (barCtx) {
+    new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: units,
+        datasets: [
+          { label: 'Expected', data: expected, backgroundColor: '#2E75B6' },
+          { label: 'Avg Present', data: present, backgroundColor: '#1F4E79' }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { title: { display: true, text: 'Expected vs Average Present by Section' } }
+      }
+    });
+  }
+
+  if (pieCtx) {
+    new Chart(pieCtx, {
+      type: 'pie',
+      data: {
+        labels: units,
+        datasets: [{
+          data: present,
+          backgroundColor: ['#1F4E79','#2E75B6','#5B9BD5','#A9D08E','#FFC000','#ED7D31','#70AD47','#4472C4']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { title: { display: true, text: 'Distribution of Present Workers' } }
+      }
+    });
+  }
+
+  const days = ['Day 1','Day 2','Day 3','Day 4','Day 5'];
+  const lineDatasets = units.slice(0, 6).map((u, i) => ({
+    label: u,
+    data: days.map(d => {
+      const rec = sectionalData.find(r => r.unit === u && r.retreat_day === d);
+      return rec ? (rec.present_count || 0) : 0;
+    }),
+    borderColor: ['#1F4E79','#2E75B6','#ED7D31','#70AD47','#FFC000','#7030A0'][i % 6],
+    tension: 0.3,
+    fill: false
+  }));
+
+  if (lineCtx) {
+    new Chart(lineCtx, {
+      type: 'line',
+      data: { labels: days, datasets: lineDatasets },
+      options: {
+        responsive: true,
+        plugins: { title: { display: true, text: 'Daily Present Trend by Section' } }
+      }
+    });
+  }
+
+  chartsInitialized = true;
 }
+
+// Initialize when Charts tab is shown (Bootstrap tabs hide content)
+document.addEventListener('DOMContentLoaded', function() {
+  const chartsTab = document.querySelector('a[href="#charts"]');
+  if (chartsTab) {
+    chartsTab.addEventListener('shown.bs.tab', function() {
+      setTimeout(initCharts, 100);
+    });
+  }
+  // Also try immediately in case tab is already active
+  if (document.getElementById('charts') && document.getElementById('charts').classList.contains('active')) {
+    setTimeout(initCharts, 200);
+  }
+});
 </script>
 {% endblock %}
