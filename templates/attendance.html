@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h3>Attendance Report</h3><a href="/download-form/attendance" class="btn btn-outline-primary btn-sm">Download PDF Form</a></div>
+  <form method="post">
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label>Date *</label>
+        <input type="date" name="report_date" class="form-control" required>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label>Session *</label>
+        <select name="session" class="form-select" required>
+          <option value="">Select</option>
+          {% for s in sessions %}
+          <option>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      {% for label, field in [
+        ("Brothers (Men)", "brothers"), ("Sisters (Female)", "sisters"),
+        ("Youth", "youth"), ("Young Adult", "young_adult"),
+        ("Campus", "campus"), ("Children Girls", "children_girls"),
+        ("Children Boys", "children_boys"), ("Visitors Men", "visitors_men"),
+        ("Visitors Women", "visitors_women"), ("Visitors Boys", "visitors_boys"),
+        ("Visitors Girls", "visitors_girls")
+      ] %}
+      <div class="col-md-4 mb-3">
+        <label>{{ label }}</label>
+        <input type="number" name="{{ field }}" class="form-control" min="0" value="0">
+      </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary">Submit Attendance</button>
+  </form>
+</div>
+{% endblock %}

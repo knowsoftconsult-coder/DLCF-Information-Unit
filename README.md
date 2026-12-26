@@ -1,35 +1,39 @@
-# DCLM December 2026 Retreat Reporting Portal
+# DCLM December 2026 Retreat – Information & Secretariat Portal (Upgraded)
 
-## Deploy on Railway
+## Railway Deployment
 
-1. Upload this project to a GitHub repository and deploy that repository as a Railway service.
-2. In the Railway service, add a Volume and set its mount path to `/data`. Railway mounts the volume at runtime.
-3. Add these service variables:
-   - `DCLM_DB_PATH=/data/dclm_reports.db`
-   - `FLASK_SECRET_KEY=` a long, random secret value
-   - `DCLM_ADMIN_PASSWORD=` a strong administrator password
-4. Set the start command to `gunicorn app:app` (or use the included Procfile).
-5. Deploy. The app creates the database directory and SQLite tables automatically when it starts.
+1. Push this folder to GitHub and deploy from Railway.
+2. Attach a **Volume** and set mount path to `/data`.
+3. Set the environment variables listed below.
+4. Deploy. The app creates tables automatically.
 
-Build command (optional): `pip install -r requirements.txt`
+### Required Railway Variables
 
-Railway provides the `PORT` variable automatically; Gunicorn binds to the platform port.
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `FLASK_SECRET_KEY` | Session secret | long-random-string |
+| `DCLM_DB_PATH` | SQLite path on volume | `/data/dclm_reports.db` |
+| `PASSWORD_SECTIONAL` | Password for Sectional Reports | (see below) |
+| `PASSWORD_MESSAGES` | Password for Messages Reports | (see below) |
+| `PASSWORD_ATTENDANCE` | Password for Attendance | (see below) |
+| `PASSWORD_MISSING` | Password for Missing Items | (see below) |
+| `PASSWORD_ADMIN` | Password for Admin Dashboard | (see below) |
 
-**Important:** The `/data` path must be the actual mount path of the Railway Volume. The app uses `RAILWAY_VOLUME_MOUNT_PATH` automatically if `DCLM_DB_PATH` is not set. Without a Volume, local/container storage may be lost on redeployment.
+`PORT` is set automatically by Railway.
 
-## Local run
+### Generated Passwords (change in production if desired)
 
-```bash
-pip install -r requirements.txt
-python app.py
-```
+- **Sectional Reports**: `Sectional#2026Retreat`
+- **Messages Reports**: `Messages#2026Retreat`
+- **Attendance**: `Attendance#2026Retreat`
+- **Missing Items**: `Missing#2026Retreat`
+- **Admin**: `Admin#2026Retreat!`
 
-Open `http://127.0.0.1:5000`.
+## Features
 
-## Pages
+- **Sectional Report** – Daily unit reports (progress, challenges, recommendations)
+- **Messages Report** – Session notes with minister, topic, Bible text, pictures
+- **Attendance** – Session headcounts (brothers, sisters, youth, children, visitors)
+- **Admin Dashboard** – Collated written reports, statistics tables, pie/bar/line charts, and downloads (PDF / Word / Excel)
 
-- Reporter form: `/`
-- Administrator login: `/admin/login`
-- Health check: `/health`
-
-The retreat has five reporting days (24–28 December 2026) and 15 reporting units.
+All sections are password-protected. Admin sees everything.

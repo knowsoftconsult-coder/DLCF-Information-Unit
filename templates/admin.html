@@ -1,6 +1,120 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submitted Reports</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body><header class="top"><img class="brand-logo" src="{{ url_for('static', filename='deeper-life-logo.webp') }}" alt="Deeper Life Bible Church logo"><div class="brand-copy"><h1>DCLM DECEMBER 2026 RETREAT</h1><p>Information and Secretariat · Submitted Reports</p></div></header><main class="wrap">
-<div class="card"><div class="actions" style="justify-content:space-between"><div><div class="muted">Total submissions received</div><div class="stat">{{ total }}</div></div><div class="actions"><a class="btn" href="{{ url_for('export_csv') }}">Download all data (CSV)</a><a class="btn secondary" href="{{ url_for('admin_logout') }}">Log out</a></div></div></div>
-<div class="card"><form method="get" class="grid"><div class="field"><label>Filter by day</label><select name="day"><option value="">All days</option>{% for day,date in retreat_days.items() %}<option value="{{ day }}" {% if selected_day==day %}selected{% endif %}>{{ day }} — {{ date }}</option>{% endfor %}</select></div><div class="field"><label>Filter by unit</label><select name="unit"><option value="">All units</option>{% for name,count in units.items() %}<option value="{{ name }}" {% if selected_unit==name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div><div class="actions"><button class="btn secondary" type="submit">Apply filters</button><a href="{{ url_for('admin_reports') }}">Clear</a></div></form></div>
-<div class="card"><h2 class="section-title">Reports received</h2><div class="scroll"><table class="admin-table"><thead><tr><th>ID / Submitted</th><th>Day</th><th>Unit</th><th>Expected</th><th>Present</th><th>Leader</th><th>Progress</th><th>Open</th></tr></thead><tbody>
-{% for r in reports %}<tr><td>#{{ r.id }}<br><span class="muted">{{ r.submitted_at[:16] }}</span></td><td>{{ r.retreat_day }}<br>{{ r.retreat_date }}</td><td>{{ r.unit }}</td><td>{{ r.expected_count }}</td><td><strong>{{ r.present_count }}</strong></td><td>{{ r.leader_name }}<br>{{ r.leader_phone }}</td><td>{{ r.progress[:140] }}{% if r.progress|length>140 %}…{% endif %}</td><td><a href="{{ url_for('report_detail', report_id=r.id) }}">View</a></td></tr>{% else %}<tr><td colspan="8">No reports match this filter yet.</td></tr>{% endfor %}
-</tbody></table></div></div></main></body></html>
+{% extends "base.html" %}
+{% block content %}
+<h2>Admin Dashboard</h2>
+<div class="mb-3">
+  <a href="/admin/download/excel" class="btn btn-success btn-sm">Download Excel</a>
+  <a href="/admin/download/word" class="btn btn-primary btn-sm">Download Word</a>
+  <a href="/admin/download/pdf" class="btn btn-danger btn-sm">Download PDF</a>
+</div>
+
+<ul class="nav nav-tabs" id="adminTabs">
+  <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#sectional">Sectional Reports</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#messages">Messages</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#attendance">Attendance</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#missing">Missing Items</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#charts">Charts</a></li>
+</ul>
+
+<div class="tab-content mt-3">
+  <div class="tab-pane fade show active" id="sectional">
+    {% for r in sectional %}
+    <div class="card mb-3 p-3">
+      <h5>{{ r.retreat_day }} — {{ r.unit }}</h5>
+      <p><strong>Expected:</strong> {{ r.expected_count }} &nbsp; <strong>Present:</strong> {{ r.present_count }}</p>
+      <p><strong>Progress:</strong> {{ r.progress or '-' }}</p>
+      <p><strong>Challenges:</strong> {{ r.challenges or '-' }}</p>
+      <p><strong>Recommendations:</strong> {{ r.recommendations or '-' }}</p>
+    </div>
+    {% else %}
+    <p>No sectional reports yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="tab-pane fade" id="messages">
+    {% for m in messages %}
+    <div class="card mb-3 p-3">
+      <h5>{{ m.session }} — {{ m.topic }}</h5>
+      <p>{{ m.report_date }} | {{ m.minister }}</p>
+      <p>{{ m.observation or '' }}</p>
+    </div>
+    {% else %}
+    <p>No message reports yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="tab-pane fade" id="attendance">
+    <table class="table table-sm">
+      <thead><tr><th>Date</th><th>Session</th><th>Brothers</th><th>Sisters</th><th>Youth</th><th>Total</th></tr></thead>
+      <tbody>
+      {% for a in attendance %}
+      <tr>
+        <td>{{ a.report_date }}</td><td>{{ a.session }}</td>
+        <td>{{ a.brothers }}</td><td>{{ a.sisters }}</td><td>{{ a.youth }}</td>
+        <td>{{ a.brothers + a.sisters + a.youth + a.young_adult + a.campus + a.children_girls + a.children_boys + a.visitors_men + a.visitors_women + a.visitors_boys + a.visitors_girls }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  
+  <div class="tab-pane fade" id="missing">
+    {% for m in missing %}
+    <div class="card mb-3 p-3">
+      <h5>{{ m.item_description }}</h5>
+      <p>{{ m.report_date }} | {{ m.unit or 'N/A' }} | Reported by {{ m.reporter_name }}</p>
+      <p>Last seen: {{ m.location_last_seen or '-' }}</p>
+      <p>{{ m.notes or '' }}</p>
+    </div>
+    {% else %}
+    <p>No missing items reported yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="tab-pane fade" id="charts">
+    <div class="row">
+      <div class="col-md-6"><canvas id="barChart"></canvas></div>
+      <div class="col-md-6"><canvas id="pieChart"></canvas></div>
+    </div>
+    <div class="mt-4"><canvas id="lineChart"></canvas></div>
+  </div>
+</div>
+
+<script>
+const sectionalData = {{ sectional|tojson }};
+const units = [...new Set(sectionalData.map(r => r.unit))];
+const expected = units.map(u => sectionalData.find(r => r.unit===u)?.expected_count || 0);
+const present = units.map(u => {
+  const recs = sectionalData.filter(r => r.unit===u);
+  return recs.length ? Math.round(recs.reduce((s,r)=>s+r.present_count,0)/recs.length) : 0;
+});
+
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: { labels: units, datasets: [
+    { label: 'Expected', data: expected, backgroundColor: '#2E75B6' },
+    { label: 'Avg Present', data: present, backgroundColor: '#1F4E79' }
+  ]},
+  options: { plugins: { title: { display: true, text: 'Expected vs Average Present by Section' } } }
+});
+
+new Chart(document.getElementById('pieChart'), {
+  type: 'pie',
+  data: { labels: units, datasets: [{ data: present, backgroundColor: ['#1F4E79','#2E75B6','#5B9BD5','#A9D08E','#FFC000','#ED7D31','#70AD47','#4472C4','#FF0000','#7030A0','#00B0F0','#92D050','#FFC7CE','#C6EFCE','#FFEB9C'] }] },
+  options: { plugins: { title: { display: true, text: 'Distribution of Present Workers' } } }
+});
+
+const days = ['Day 1','Day 2','Day 3','Day 4','Day 5'];
+const lineDatasets = units.slice(0,6).map((u,i) => ({
+  label: u,
+  data: days.map(d => sectionalData.find(r => r.unit===u && r.retreat_day===d)?.present_count || 0),
+  borderColor: ['#1F4E79','#2E75B6','#ED7D31','#70AD47','#FFC000','#7030A0'][i],
+  tension: 0.3
+}));
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: { labels: days, datasets: lineDatasets },
+  options: { plugins: { title: { display: true, text: 'Daily Present Trend by Section' } } }
+});
+</script>
+{% endblock %}

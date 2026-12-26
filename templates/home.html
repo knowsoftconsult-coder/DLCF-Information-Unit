@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-4 text-center">Information & Secretariat Section</h2>
+<div class="row g-4 justify-content-center">
+  <div class="col-md-3">
+    <a href="/sectional" class="text-decoration-none">
+      <div class="card icon-card text-center p-4">
+        <h1>📋</h1>
+        <h5 class="mt-2">Sectional Report</h5>
+        <small class="text-muted">Daily unit progress</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="/messages" class="text-decoration-none">
+      <div class="card icon-card text-center p-4">
+        <h1>📖</h1>
+        <h5 class="mt-2">Messages Report</h5>
+        <small class="text-muted">Session notes & pictures</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="/attendance" class="text-decoration-none">
+      <div class="card icon-card text-center p-4">
+        <h1>👥</h1>
+        <h5 class="mt-2">Attendance</h5>
+        <small class="text-muted">Session headcounts</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="/missing" class="text-decoration-none">
+      <div class="card icon-card text-center p-4">
+        <h1>🔍</h1>
+        <h5 class="mt-2">Missing Items</h5>
+        <small class="text-muted">Report lost items</small>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="/admin" class="text-decoration-none">
+      <div class="card icon-card text-center p-4 bg-dark text-white">
+        <h1>🔒</h1>
+        <h5 class="mt-2">Admin</h5>
+        <small>All reports & charts</small>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}
