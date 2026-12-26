@@ -23,11 +23,11 @@
 
 ### Generated Passwords (change in production if desired)
 
-- **Sectional Reports**: `Sectional#2026Retreat`
-- **Messages Reports**: `Messages#2026Retreat`
-- **Attendance**: `Attendance#2026Retreat`
-- **Missing Items**: `Missing#2026Retreat`
-- **Admin**: `Admin#2026Retreat!`
+- **Sectional Reports**: `111`
+- **Messages Reports**: `222`
+- **Attendance**: `333`
+- **Missing Items**: `444`
+- **Admin**: `555`
 
 ## Features
 

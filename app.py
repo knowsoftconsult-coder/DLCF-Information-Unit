@@ -36,11 +36,11 @@ app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-secret")
 
 # Passwords (set via Railway variables)
 PASSWORDS = {
-    "sectional": os.environ.get("PASSWORD_SECTIONAL", "Sectional#2026Retreat"),
-    "messages": os.environ.get("PASSWORD_MESSAGES", "Messages#2026Retreat"),
-    "attendance": os.environ.get("PASSWORD_ATTENDANCE", "Attendance#2026Retreat"),
-    "missing": os.environ.get("PASSWORD_MISSING", "Missing#2026Retreat"),
-    "admin": os.environ.get("PASSWORD_ADMIN", "Admin#2026Retreat!"),
+    "sectional": os.environ.get("PASSWORD_SECTIONAL", "111"),
+    "messages": os.environ.get("PASSWORD_MESSAGES", "222"),
+    "attendance": os.environ.get("PASSWORD_ATTENDANCE", "333"),
+    "missing": os.environ.get("PASSWORD_MISSING", "444"),
+    "admin": os.environ.get("PASSWORD_ADMIN", "555"),
 }
 
 UNITS = {
