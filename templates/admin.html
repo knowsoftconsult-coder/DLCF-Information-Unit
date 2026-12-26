@@ -94,8 +94,8 @@
 </div>
 
 <script>
-const sectionalData = {{ sectional|tojson }};
-const units = [...new Set(sectionalData.map(r => r.unit))];
+const sectionalData = {{ sectional|tojson|safe }};
+const units = [...new Set(sectionalData.map(r => r.unit || ''))].filter(Boolean);
 const expected = units.map(u => sectionalData.find(r => r.unit===u)?.expected_count || 0);
 const present = units.map(u => {
   const recs = sectionalData.filter(r => r.unit===u);

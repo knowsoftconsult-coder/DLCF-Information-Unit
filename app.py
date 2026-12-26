@@ -129,7 +129,18 @@ def insert_sample_data():
     return "Sample data inserted successfully"
 
 
-def init_db():
+def 
+init_db()
+
+# Auto-insert sample data on first run if no real data exists
+try:
+    with connect_db() as con:
+        count = con.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+        if count == 0:
+            insert_sample_data()
+            print("Sample data auto-loaded for preview")
+except Exception as e:
+    print("Sample auto-load skipped:", e):
     with connect_db() as con:
         con.execute("""
             CREATE TABLE IF NOT EXISTS reports (
@@ -324,10 +335,10 @@ def delete_sample_data():
 @admin_required
 def admin():
     with connect_db() as con:
-        sectional = con.execute("SELECT * FROM reports ORDER BY id DESC").fetchall()
-        messages = con.execute("SELECT * FROM messages ORDER BY id DESC").fetchall()
-        attendance = con.execute("SELECT * FROM attendance ORDER BY id DESC").fetchall()
-        missing = con.execute("SELECT * FROM missing_items ORDER BY id DESC").fetchall()
+        sectional = [dict(r) for r in con.execute("SELECT * FROM reports ORDER BY id DESC").fetchall()]
+        messages = [dict(r) for r in con.execute("SELECT * FROM messages ORDER BY id DESC").fetchall()]
+        attendance = [dict(r) for r in con.execute("SELECT * FROM attendance ORDER BY id DESC").fetchall()]
+        missing = [dict(r) for r in con.execute("SELECT * FROM missing_items ORDER BY id DESC").fetchall()]
     return render_template("admin.html", sectional=sectional, messages=messages, attendance=attendance, missing=missing)
 
 @app.route("/admin/download/<fmt>")
@@ -505,7 +516,18 @@ def final_report(fmt):
 def health():
     return {"status": "ok"}
 
+
 init_db()
+
+# Auto-insert sample data on first run if no real data exists
+try:
+    with connect_db() as con:
+        count = con.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+        if count == 0:
+            insert_sample_data()
+            print("Sample data auto-loaded for preview")
+except Exception as e:
+    print("Sample auto-load skipped:", e)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
@@ -638,7 +660,18 @@ def download_form(section):
     buf = generate_section_pdf(title, fields)
     return send_file(buf, as_attachment=True, download_name=f"DCLM_{section}_Form.pdf", mimetype="application/pdf")
 
+
 init_db()
+
+# Auto-insert sample data on first run if no real data exists
+try:
+    with connect_db() as con:
+        count = con.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+        if count == 0:
+            insert_sample_data()
+            print("Sample data auto-loaded for preview")
+except Exception as e:
+    print("Sample auto-load skipped:", e)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
