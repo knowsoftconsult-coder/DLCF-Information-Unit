@@ -431,10 +431,6 @@ def download_form(section):
     buf = generate_section_pdf(title, fields)
     return send_file(buf, as_attachment=True, download_name=f"DCLM_{section}_Form.pdf", mimetype="application/pdf")
 
-@app.route("/health")
-def health():
-    return {"status": "ok"}
-
 init_db()
 
 if __name__ == "__main__":
