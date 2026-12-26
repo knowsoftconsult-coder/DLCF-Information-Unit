@@ -19,12 +19,51 @@
       </div>
     </div>
     <div class="row">
+      <h5 class="mt-3 mb-2 text-primary">Adults</h5>
       {% for label, field in [
-        ("Brothers (Men)", "brothers"), ("Sisters (Female)", "sisters"),
-        ("Youth", "youth"), ("Young Adult", "young_adult"),
-        ("Campus", "campus"), ("Children Girls", "children_girls"),
-        ("Children Boys", "children_boys"), ("Visitors Men", "visitors_men"),
-        ("Visitors Women", "visitors_women"), ("Visitors Boys", "visitors_boys"),
+        ("Adult Men (Brothers)", "brothers"),
+        ("Adult Women (Sisters)", "sisters")
+      ] %}
+      <div class="col-md-4 mb-3">
+        <label>{{ label }}</label>
+        <input type="number" name="{{ field }}" class="form-control" min="0" value="0">
+      </div>
+      {% endfor %}
+      <h5 class="mt-3 mb-2 text-primary">Youth</h5>
+      {% for label, field in [
+        ("Youth Boys", "youth_boys"),
+        ("Youth Girls", "youth_girls")
+      ] %}
+      <div class="col-md-4 mb-3">
+        <label>{{ label }}</label>
+        <input type="number" name="{{ field }}" class="form-control" min="0" value="0">
+      </div>
+      {% endfor %}
+      <h5 class="mt-3 mb-2 text-primary">Children</h5>
+      {% for label, field in [
+        ("Children Boys", "children_boys"),
+        ("Children Girls", "children_girls")
+      ] %}
+      <div class="col-md-4 mb-3">
+        <label>{{ label }}</label>
+        <input type="number" name="{{ field }}" class="form-control" min="0" value="0">
+      </div>
+      {% endfor %}
+      <h5 class="mt-3 mb-2 text-primary">Campus</h5>
+      {% for label, field in [
+        ("Campus Boys", "campus_boys"),
+        ("Campus Girls", "campus_girls")
+      ] %}
+      <div class="col-md-4 mb-3">
+        <label>{{ label }}</label>
+        <input type="number" name="{{ field }}" class="form-control" min="0" value="0">
+      </div>
+      {% endfor %}
+      <h5 class="mt-3 mb-2 text-primary">Visitors</h5>
+      {% for label, field in [
+        ("Visitors Men", "visitors_men"),
+        ("Visitors Women", "visitors_women"),
+        ("Visitors Boys", "visitors_boys"),
         ("Visitors Girls", "visitors_girls")
       ] %}
       <div class="col-md-4 mb-3">

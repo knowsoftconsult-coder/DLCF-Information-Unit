@@ -153,16 +153,16 @@ def insert_sample_data():
                 VALUES (?,?,?,?,?,?,?,?,?,?)
             """, (now, *m))
         
-        # Attendance
+        # Attendance (expanded categories)
         att = [
-            ("24 December 2026", "Morning Message", 180, 240, 60, 40, 20, 35, 30, 12, 18),
-            ("25 December 2026", "Bible Teaching", 160, 220, 55, 38, 18, 30, 28, 10, 15),
-            ("26 December 2026", "Evening Message", 200, 260, 70, 45, 25, 40, 35, 15, 20),
+            ("24 December 2026", "Morning Message", 180, 240, 35, 25, 30, 35, 12, 8, 12, 18, 5, 4),
+            ("25 December 2026", "Bible Teaching", 160, 220, 30, 25, 28, 30, 10, 8, 10, 15, 4, 3),
+            ("26 December 2026", "Evening Message", 200, 260, 40, 30, 35, 40, 15, 10, 15, 20, 6, 5),
         ]
         for a in att:
             con.execute("""
-                INSERT INTO attendance (submitted_at, report_date, session, brothers, sisters, youth, young_adult, campus, children_girls, children_boys, visitors_men, visitors_women)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                INSERT INTO attendance (submitted_at, report_date, session, brothers, sisters, youth_boys, youth_girls, children_boys, children_girls, campus_boys, campus_girls, visitors_men, visitors_women, visitors_boys, visitors_girls)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """, (now, *a))
         
         # Missing items
@@ -206,6 +206,14 @@ def init_db():
                 visitors_girls INTEGER DEFAULT 0
             )
         """)
+        
+        # Ensure newer columns exist
+        for col in ["youth_boys", "youth_girls", "campus_boys", "campus_girls"]:
+            try:
+                con.execute(f"ALTER TABLE attendance ADD COLUMN {col} INTEGER DEFAULT 0")
+            except Exception:
+                pass
+
         con.execute("""
             CREATE TABLE IF NOT EXISTS missing_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -665,7 +673,7 @@ def download_form(section):
         "sectional": ("Sectional Daily Report Form", [
             ("Date", "date"), ("Unit / Section", "unit"), ("Unit Leader Name", "leader"),
             ("Expected Members", "expected"), ("Members Present", "present"),
-            ("Unit Leader Name", "leader"), ("Progress Recorded Today", "progress"),
+            ("Progress Recorded Today", "progress"),
             ("Challenges Encountered", "challenges"), ("Recommendations", "recommendations"),
             ("Signature", "signature")
         ]),
@@ -676,11 +684,11 @@ def download_form(section):
         ]),
         "attendance": ("Attendance Report Form", [
             ("Date", "date"), ("Session", "session"),
-            ("Brothers (Men)", "brothers"), ("Sisters (Female)", "sisters"),
-            ("Youth", "youth"), ("Young Adult", "young_adult"),
-            ("Campus", "campus"), ("Children Girls", "children_girls"),
-            ("Children Boys", "children_boys"), ("Visitors Men", "visitors_men"),
-            ("Visitors Women", "visitors_women")
+            ("Adult Men", "brothers"), ("Adult Women", "sisters"),
+            ("Youth Boys", "youth_boys"), ("Youth Girls", "youth_girls"),
+            ("Children Boys", "children_boys"), ("Children Girls", "children_girls"),
+            ("Campus Boys", "campus_boys"), ("Campus Girls", "campus_girls"),
+            ("Visitors Men", "visitors_men"), ("Visitors Women", "visitors_women")
         ]),
         "missing": ("Missing Items Report Form", [
             ("Date", "date"), ("Unit / Section", "unit"),
